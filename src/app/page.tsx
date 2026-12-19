@@ -297,12 +297,12 @@ export default function HomePage() {
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 md:px-12 md:py-12">
       {/* Top masthead */}
-      <header className="reveal-1 flex flex-wrap items-baseline justify-between gap-4 border-b border-ink pb-4">
+      <header className="reveal-1 flex flex-wrap items-baseline justify-between gap-4 border-b-2 border-ink pb-4">
         <div className="flex items-baseline gap-3">
-          <span className="font-mono text-xs uppercase tracking-[0.16em] text-vermilion">
+          <span className="bg-vermilion px-1.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-paper">
             TM—10
           </span>
-          <span className="text-sm font-medium tracking-tight text-ink">
+          <span className="text-sm font-semibold tracking-tight text-ink">
             Carbon
           </span>
         </div>
@@ -345,7 +345,7 @@ export default function HomePage() {
             <ul className="mt-3 space-y-2.5 text-sm text-ink">
               <li className="flex items-center gap-3">
                 <svg width="36" height="10" viewBox="0 0 36 10" aria-hidden="true" className="shrink-0">
-                  <line x1="0" y1="5" x2="36" y2="5" stroke="#1C1917" strokeWidth="1.5" />
+                  <line x1="0" y1="5" x2="36" y2="5" stroke="#0F1F6B" strokeWidth="1.5" />
                 </svg>
                 <span>Parsed import chain (JS/TS, Python)</span>
               </li>
@@ -356,7 +356,7 @@ export default function HomePage() {
                     y1="5"
                     x2="36"
                     y2="5"
-                    stroke="#B5382A"
+                    stroke="#FF3B1F"
                     strokeWidth="1.5"
                     strokeDasharray="4 3"
                   />
@@ -389,7 +389,7 @@ export default function HomePage() {
               <button
                 type="submit"
                 disabled={Boolean(loadingStage)}
-                className="inline-flex shrink-0 items-center justify-center gap-2 border border-ink bg-ink px-5 py-2.5 text-sm font-medium text-paper transition hover:border-vermilion hover:bg-vermilion disabled:cursor-wait disabled:opacity-60"
+                className="inline-flex shrink-0 items-center justify-center gap-2 border border-vermilion bg-vermilion px-5 py-2.5 text-sm font-medium text-paper transition hover:border-ink hover:bg-ink disabled:cursor-wait disabled:opacity-60"
               >
                 {loadingStage ? "Surveying..." : "Map repo"}
                 {!loadingStage && (

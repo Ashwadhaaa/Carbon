@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-paper: #F4EFE6;
-  --color-ink: #1C1917;
-  --color-graphite: #6B6257;
-  --color-vellum: #E7DFD1;
-  --color-vermilion: #B5382A;
+  --color-paper: #FFFCF5;
+  --color-ink: #0F1F6B;
+  --color-graphite: #3E4E7A;
+  --color-vellum: #E6EDFF;
+  --color-vermilion: #FF3B1F;
 
   --font-display: var(--font-newsreader), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
@@ -14,11 +14,11 @@
 
 :root {
   color-scheme: light;
-  --paper: #F4EFE6;
-  --ink: #1C1917;
-  --graphite: #6B6257;
-  --vellum: #E7DFD1;
-  --vermilion: #B5382A;
+  --paper: #FFFCF5;
+  --ink: #0F1F6B;
+  --graphite: #3E4E7A;
+  --vellum: #E6EDFF;
+  --vermilion: #FF3B1F;
 }
 
 html,
@@ -29,11 +29,11 @@ body {
   overflow-x: hidden;
 }
 
-/* Subtle drafting-grid paper texture — extremely restrained */
+/* Crisp blueprint drafting-grid texture */
 .paper-grid {
   background-image:
-    linear-gradient(to right, rgba(28, 25, 23, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(28, 25, 23, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgba(15, 31, 107, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 31, 107, 0.055) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 

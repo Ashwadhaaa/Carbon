@@ -116,3 +116,22 @@ Every step is logged honestly under the Build Transparency Protocol.
     - `GET /api/graph (Carbon)` → `HTTP 200` (`nodes=9`, `edges=4`)
     - `GET /api/history (Carbon)` → `HTTP 200` (`commits=1`, `pairs=15`, `snapshots=1`)
     - `POST /api/guide` → `HTTP 200` (`mode=local-grounded`, `sections=5`)
+
+---
+
+## Palette Refresh — Bold Blueprint & Signal Vermilion
+
+- **Timestamp:** 2026-12-19T12:30:00+05:30
+- **What was built:** Refreshed the 5-color palette across `DESIGN_BRIEF.md`, `src/app/globals.css`, `src/app/icon.svg`, `src/app/page.tsx`, `src/components/DependencyMap.tsx`, and `src/components/TimeSlider.tsx`:
+  - `#FFFCF5` — crisp ivory canvas (replaces `#F4EFE6`)
+  - `#0F1F6B` — deep ultramarine blueprint ink (replaces `#1C1917`)
+  - `#3E4E7A` — slate-blue secondary text (replaces `#6B6257`)
+  - `#E6EDFF` — ice-cobalt active wash (replaces `#E7DFD1`)
+  - `#FF3B1F` — signal vermilion-orange accent (replaces `#B5382A`)
+  - Also gave the header `TM—10` badge and primary `Map repo` button solid vermilion fills for stronger visual hierarchy.
+- **AI vs. Human:**
+  - Human requested more eye-catching colors and moved the project folder to `C:\Users\Ashwadh\Downloads\time-machine`.
+  - AI (Antigravity / Gemini Helium) chose and applied the updated 5-color Swiss blueprint palette.
+- **Git commit:**
+  - `feat: refresh palette to crisp ivory, blueprint ultramarine, and signal vermilion`
+  - Trailer: `AI-Assisted: yes (Antigravity / Gemini Helium)`

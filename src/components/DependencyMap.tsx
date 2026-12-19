@@ -158,15 +158,15 @@ export default function DependencyMap({
       const inChain = !chain || inUpstream || inDownstream;
 
       const borderColor = isSelected
-        ? "#B5382A"
+        ? "#FF3B1F"
         : chain && inChain
-          ? "#1C1917"
-          : "#1C191766";
+          ? "#0F1F6B"
+          : "#0F1F6B66";
       const bg = isSelected
-        ? "#E7DFD1"
+        ? "#E6EDFF"
         : chain && inChain
-          ? "#F4EFE6"
-          : "#F4EFE6";
+          ? "#FFFCF5"
+          : "#FFFCF5";
 
       const opacity = !inHistory ? 0.22 : chain && !inChain ? 0.28 : 1;
 
@@ -178,7 +178,7 @@ export default function DependencyMap({
         data: { label: shortLabel(id) },
         style: {
           background: bg,
-          color: "#1C1917",
+          color: "#0F1F6B",
           border: `${isSelected ? 2 : 1}px solid ${borderColor}`,
           borderRadius: 0,
           padding: "8px 12px",
@@ -216,12 +216,12 @@ export default function DependencyMap({
           animated: highlighted,
           markerEnd: {
             type: MarkerType.ArrowClosed,
-            color: highlighted ? "#B5382A" : "#1C1917",
+            color: highlighted ? "#FF3B1F" : "#0F1F6B",
             width: 14,
             height: 14,
           },
           style: {
-            stroke: highlighted ? "#B5382A" : "#1C1917",
+            stroke: highlighted ? "#FF3B1F" : "#0F1F6B",
             strokeWidth: highlighted ? 2 : 1.25,
             opacity: !bothInHistory ? 0.14 : chain && !inChain ? 0.15 : 0.85,
           },
@@ -247,17 +247,17 @@ export default function DependencyMap({
           type: "bezier",
           label: `${pair.coupling.toFixed(2)}`,
           labelStyle: {
-            fill: "#B5382A",
+            fill: "#FF3B1F",
             fontSize: 10,
             fontFamily: "var(--font-ibm-plex-mono), ui-monospace, monospace",
             fontWeight: 500,
           },
           labelBgStyle: {
-            fill: "#F4EFE6",
-            fillOpacity: 0.92,
+            fill: "#FFFCF5",
+            fillOpacity: 0.94,
           },
           style: {
-            stroke: "#B5382A",
+            stroke: "#FF3B1F",
             strokeWidth: touchesSelected ? 1.75 : 1.2,
             strokeDasharray: "5 4",
             opacity: !bothInHistory ? 0.12 : selectedNode && !touchesSelected ? 0.18 : 0.85,
@@ -376,11 +376,11 @@ export default function DependencyMap({
             minZoom={0.2}
             maxZoom={1.8}
           >
-            <Background color="#1C191722" gap={28} size={1} />
+            <Background color="#0F1F6B28" gap={28} size={1} />
             <Controls
               showInteractive={false}
               style={{
-                border: "1px solid #1C191766",
+                border: "1px solid #0F1F6B66",
                 borderRadius: 0,
                 boxShadow: "none",
               }}

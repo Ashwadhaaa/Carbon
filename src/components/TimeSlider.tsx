@@ -126,7 +126,7 @@ export default function TimeSlider({
               setPlaying(false);
               onChange(Number(e.target.value));
             }}
-            className="min-w-[160px] flex-1 cursor-pointer accent-[#B5382A]"
+            className="min-w-[160px] flex-1 cursor-pointer accent-[#FF3B1F]"
           />
         </div>
 
