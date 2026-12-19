@@ -96,7 +96,7 @@ export default function TimeSlider({
         return;
       }
       onChange(safeIndex + 1);
-    }, 900);
+    }, 3500);
     return () => window.clearInterval(timer);
   }, [playing, safeIndex, maxIndex, snapshots.length, onChange]);
 

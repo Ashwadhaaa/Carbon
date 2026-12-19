@@ -198,3 +198,16 @@ Every step is logged honestly under the Build Transparency Protocol.
 - **Git commit:**
   - `feat: render storytelling callouts inside animated StoryBubble speech bubbles`
   - Trailer: `AI-Assisted: yes (Antigravity / Gemini Helium)`
+
+---
+
+## Time Slider Playback Pace
+
+- **Timestamp:** 2026-12-19T12:46:50+05:30
+- **What was built:** Increased `TimeSlider` autoplay interval in `src/components/TimeSlider.tsx` from `900` ms to `3500` ms (3.5 seconds per commit) so chapter bubbles and commit messages are comfortable to read.
+- **AI vs. Human:**
+  - Human requested a 3.5-second playback interval.
+  - AI (Antigravity / Gemini Helium) updated the interval.
+- **Git commit:**
+  - `fix: increase TimeSlider autoplay interval to 3.5 seconds`
+  - Trailer: `AI-Assisted: yes (Antigravity / Gemini Helium)`
