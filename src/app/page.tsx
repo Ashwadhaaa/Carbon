@@ -2,10 +2,17 @@
 
 import { useState, type FormEvent } from "react";
 import type { RateLimitInfo, RepoSummary } from "@/lib/github";
+import type { FileTreeNode, FileTreeStats } from "@/lib/file-tree";
+import FileTree from "@/components/FileTree";
 
-interface RepoApiResponse {
+interface TreeApiResponse {
   repo?: RepoSummary;
+  branch?: string;
+  tree?: FileTreeNode[];
+  stats?: FileTreeStats;
+  truncated?: boolean;
   rateLimit?: RateLimitInfo;
+  tokenRejected?: boolean;
   error?: string;
   code?: string;
 }
@@ -33,6 +40,11 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [repo, setRepo] = useState<RepoSummary | null>(null);
+  const [branch, setBranch] = useState<string | null>(null);
+  const [tree, setTree] = useState<FileTreeNode[] | null>(null);
+  const [stats, setStats] = useState<FileTreeStats | null>(null);
+  const [truncated, setTruncated] = useState(false);
+  const [tokenRejected, setTokenRejected] = useState(false);
   const [rateLimit, setRateLimit] = useState<RateLimitInfo | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -48,22 +60,34 @@ export default function HomePage() {
     setError(null);
     setErrorCode(null);
     setRepo(null);
+    setBranch(null);
+    setTree(null);
+    setStats(null);
+    setTruncated(false);
+    setTokenRejected(false);
 
     try {
-      const response = await fetch(`/api/repo?url=${encodeURIComponent(trimmed)}`);
-      const data = (await response.json()) as RepoApiResponse;
+      const response = await fetch(`/api/tree?url=${encodeURIComponent(trimmed)}`);
+      const data = (await response.json()) as TreeApiResponse;
 
       if (data.rateLimit) {
         setRateLimit(data.rateLimit);
       }
+      if (data.tokenRejected) {
+        setTokenRejected(true);
+      }
 
-      if (!response.ok || !data.repo) {
-        setError(data.error ?? "GitHub did not return metadata for that address.");
+      if (!response.ok || !data.repo || !data.tree || !data.stats) {
+        setError(data.error ?? "GitHub did not return tree data for that address.");
         setErrorCode(data.code ?? "api_error");
         return;
       }
 
       setRepo(data.repo);
+      setBranch(data.branch ?? data.repo.defaultBranch);
+      setTree(data.tree);
+      setStats(data.stats);
+      setTruncated(Boolean(data.truncated));
     } catch {
       setError(
         "The request never reached the local API route. Check that the dev server is running.",
@@ -80,14 +104,14 @@ export default function HomePage() {
       <header className="reveal-1 flex flex-wrap items-baseline justify-between gap-4 border-b border-ink pb-4">
         <div className="flex items-baseline gap-3">
           <span className="font-mono text-xs uppercase tracking-[0.16em] text-vermilion">
-            TM—01
+            TM—02
           </span>
           <span className="text-sm font-medium tracking-tight text-ink">
-            Time Machine
+            Carbon
           </span>
         </div>
         <p className="font-mono text-xs text-graphite">
-          Survey 01 / 10 &middot; GitHub fetch layer
+          Survey 02 / 10 &middot; File tree view
         </p>
       </header>
 
@@ -99,10 +123,10 @@ export default function HomePage() {
             Read a codebase before you touch it.
           </h1>
           <p className="mt-5 max-w-md text-[0.975rem] leading-[1.65] text-graphite">
-            Paste a public GitHub repository URL. Time Machine pulls its file
-            tree, traces parsed imports, checks which files keep changing
-            together, and drafts a grounded guide for someone opening the repo
-            for the first time.
+            Paste a public GitHub repository URL. Carbon pulls its file tree,
+            traces parsed imports, checks which files keep changing together,
+            and drafts a grounded guide for someone opening the repo for the
+            first time.
           </p>
 
           {/* Compact schematic legend previewing the signature visual language */}
@@ -197,12 +221,21 @@ export default function HomePage() {
               </button>
             </div>
             <p id="repo-url-hint" className="mt-2 text-xs text-graphite">
-              Private repositories are rejected. Add an optional{" "}
-              <code className="font-mono text-ink">GITHUB_TOKEN</code> in{" "}
-              <code className="font-mono text-ink">.env</code> to raise the
-              limit from 60 to 5,000 requests/hour.
+              Private repositories are rejected. An expired or invalid{" "}
+              <code className="font-mono text-ink">GITHUB_TOKEN</code>{" "}
+              automatically falls back to unauthenticated public access.
             </p>
           </form>
+
+          {/* Fallback warning if a stale token was rejected */}
+          {tokenRejected && !error && (
+            <div className="mt-4 border-l-2 border-vermilion bg-vellum/60 px-3.5 py-2 text-xs text-ink">
+              Your configured <code className="font-mono">GITHUB_TOKEN</code>{" "}
+              was rejected by GitHub, so this request automatically retried
+              without a token (60 req/hr limit). Remove or refresh the token when
+              convenient.
+            </div>
+          )}
 
           {/* Rate limit strip */}
           {rateLimit && (
@@ -240,26 +273,26 @@ export default function HomePage() {
           {loading && !error && (
             <div className="mt-6 border-t border-b border-ink/20 py-6">
               <p className="font-mono text-xs text-graphite">
-                Contacting api.github.com for repository metadata&hellip;
+                Fetching repository metadata and recursive file tree from
+                api.github.com&hellip;
               </p>
             </div>
           )}
 
-          {/* Empty state (before first query) */}
+          {/* Empty state */}
           {!repo && !error && !loading && (
             <div className="mt-8 border-t border-dashed border-ink/30 pt-6">
               <p className="font-display text-lg italic text-graphite">
                 No repository loaded yet.
               </p>
               <p className="mt-1.5 text-sm text-graphite">
-                This first slice verifies URL parsing, public visibility, and
-                rate-limit headers. File tree, import graph, co-change pairs,
-                time slider, and onboarding guide arrive in subsequent steps.
+                Enter any public GitHub URL above to inspect its repository
+                metadata and browse its complete file tree.
               </p>
             </div>
           )}
 
-          {/* Success dossier */}
+          {/* Summary dossier */}
           {repo && (
             <article className="mt-8 border-t border-ink pt-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -279,7 +312,7 @@ export default function HomePage() {
                   </h2>
                 </div>
                 <span className="border border-ink px-2 py-0.5 font-mono text-[11px] text-ink">
-                  {repo.defaultBranch}
+                  {branch ?? repo.defaultBranch}
                 </span>
               </div>
 
@@ -335,15 +368,26 @@ export default function HomePage() {
         </section>
       </main>
 
+      {/* Full-width drafting plate for the file tree */}
+      {repo && tree && stats && (
+        <FileTree
+          nodes={tree}
+          stats={stats}
+          repoHtmlUrl={repo.htmlUrl}
+          branch={branch ?? repo.defaultBranch}
+          truncated={truncated}
+        />
+      )}
+
       {/* Footer note */}
       <footer className="mt-16 border-t border-ink/20 pt-4 text-xs text-graphite">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span>
-            Every node and edge in Time Machine comes from fetched repository
-            data, never guesswork.
+            Every node and edge comes from fetched repository data, never
+            guesswork.
           </span>
           <span className="font-mono">
-            Drafted under Build Transparency Protocol
+            Carbon &middot; Ashwadhaaa/Carbon
           </span>
         </div>
       </footer>

@@ -48,3 +48,32 @@ Every step is logged honestly under the Build Transparency Protocol.
     - `GET /does-not-exist` → `404`
     - `GET /api/repo?url=https://gitlab.com/a/b` → `400` `{"error":"Only github.com repository URLs are supported.","code":"invalid_url"}`
     - `GET /api/repo?url=` → `400` `{"error":"Please enter a GitHub repository URL.","code":"invalid_url"}`
+
+---
+
+## Step 2 — File tree view (+ rejected GITHUB_TOKEN auto-fallback fix)
+
+- **Timestamp:** 2026-12-19T11:57:50+05:30
+- **What was built:**
+  - `src/lib/github.ts` & `src/app/api/repo/route.ts`: fixed the HTTP 401 failure when an invalid/expired/placeholder `GITHUB_TOKEN` is set in the environment. Requests now automatically retry once without the `Authorization` header for public repos and return `tokenRejected: true` so the UI displays a quiet, honest notice.
+  - `src/lib/file-tree.ts`: pure `buildFileTree` helper converting GitHub's flat recursive tree into a sorted nested hierarchy (folders first, alphabetical), computing totals, top extensions, and JS/TS + Python parser eligibility.
+  - `src/app/api/tree/route.ts`: `GET /api/tree?url=...` returning repo summary, branch, nested tree, stats, `truncated`, `rateLimit`, and `tokenRejected`.
+  - `src/components/FileTree.tsx`: archival drafting-table file tree with collapsible folders, path filter input (auto-expands matches), Expand/Collapse all controls, file-size and parser-eligibility indicators, selected-file side strip with GitHub link, and explicit tree-only messaging for non-JS/TS/Python languages.
+  - `src/app/page.tsx`: wired to `/api/tree`, displays the `tokenRejected` notice when applicable, updates branding/header to Carbon (`Survey 02 / 10`), and renders the full-width `FileTree` plate below the repo summary.
+- **AI vs. Human:**
+  - AI (Antigravity / Gemini Helium) generated the fallback fix, tree builder, API route, and `FileTree` component.
+  - Human reported the live `GITHUB_TOKEN` rejection error, pushed Step 1 (`main`) to `https://github.com/Ashwadhaaa/Carbon`, and told the agent to fix and continue to Step 2.
+  - No manual human code edits recorded yet.
+- **Problems hit & how fixed:**
+  1. User hit `GitHub rejected the configured GITHUB_TOKEN` when running locally with a stale/invalid token; added automatic unauthenticated fallback with `tokenRejected` transparency flag.
+  2. Verified the fallback end-to-end by starting the production server with `GITHUB_TOKEN=ghp_invalid_test_token_0000000000` and fetching `https://github.com/Ashwadhaaa/Carbon` → returned `200 OK` with real repo data and tree.
+- **Git commit:**
+  - `feat: add file tree view and auto-fallback on rejected GITHUB_TOKEN`
+  - Trailer: `AI-Assisted: yes (Antigravity / Gemini Helium)`
+- **Verification run:**
+  - `npm run typecheck` → exit code 0, zero errors.
+  - `npm run build` → exit code 0 (`/` 5.38 kB, `/api/repo` dynamic, `/api/tree` dynamic).
+  - Live smoke test against `node next start -p 3012` with invalid `GITHUB_TOKEN`:
+    - `GET /` → `200`
+    - `GET /api/tree?url=https://gitlab.com/a/b` → `400` (`invalid_url`)
+    - `GET /api/tree?url=https://github.com/Ashwadhaaa/Carbon` → `200 OK` (`fullName: "Ashwadhaaa/Carbon"`, `language: "TypeScript"`).

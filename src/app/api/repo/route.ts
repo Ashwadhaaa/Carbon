@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const { data, rateLimit } = await fetchRepoSummary(
+    const { data, rateLimit, tokenRejected } = await fetchRepoSummary(
       parsed.value.owner,
       parsed.value.repo,
     );
@@ -25,6 +25,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       repo: data,
       rateLimit,
+      tokenRejected,
     });
   } catch (err) {
     if (err instanceof GitHubApiError) {

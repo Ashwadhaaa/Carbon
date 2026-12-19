@@ -20,6 +20,7 @@ export interface RepoSummary {
   pushedAt: string;
   sizeKb: number;
   hasToken: boolean;
+  tokenRejected: boolean;
 }
 
 export interface TreeEntry {
@@ -68,6 +69,7 @@ export class GitHubApiError extends Error {
 export interface GitHubResponse<T> {
   data: T;
   rateLimit: RateLimitInfo;
+  tokenRejected: boolean;
 }
 
 const GITHUB_API_BASE = "https://api.github.com";
@@ -91,12 +93,30 @@ function parseRateLimit(headers: Headers): RateLimitInfo {
   };
 }
 
-function getHeaders(): { headers: HeadersInit; hasToken: boolean } {
-  const token = process.env.GITHUB_TOKEN?.trim();
+function getValidEnvToken(): string | null {
+  const raw = process.env.GITHUB_TOKEN?.trim();
+  if (!raw) return null;
+  const lower = raw.toLowerCase();
+  if (
+    lower === "your_token_here" ||
+    lower === "your_github_token" ||
+    lower === "changeme" ||
+    lower === "none"
+  ) {
+    return null;
+  }
+  return raw;
+}
+
+function buildHeaders(useToken: boolean): {
+  headers: HeadersInit;
+  hasToken: boolean;
+} {
+  const token = useToken ? getValidEnvToken() : null;
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "time-machine-app",
+    "User-Agent": "carbon-time-machine",
   };
   if (token) {
     headers.Authorization = `Bearer ${token}`;
@@ -104,13 +124,9 @@ function getHeaders(): { headers: HeadersInit; hasToken: boolean } {
   return { headers, hasToken: Boolean(token) };
 }
 
-async function githubFetchJson<T>(path: string): Promise<GitHubResponse<T>> {
-  const { headers } = getHeaders();
-  const url = `${GITHUB_API_BASE}${path}`;
-
-  let res: Response;
+async function rawFetch(url: string, headers: HeadersInit): Promise<Response> {
   try {
-    res = await fetch(url, {
+    return await fetch(url, {
       headers,
       cache: "no-store",
     });
@@ -122,12 +138,28 @@ async function githubFetchJson<T>(path: string): Promise<GitHubResponse<T>> {
       502,
     );
   }
+}
+
+async function githubFetchJson<T>(path: string): Promise<GitHubResponse<T>> {
+  const url = `${GITHUB_API_BASE}${path}`;
+  const auth = buildHeaders(true);
+  let res = await rawFetch(url, auth.headers);
+  let tokenRejected = false;
+
+  // If a stale/expired/invalid GITHUB_TOKEN is present in the environment,
+  // automatically fall back to an unauthenticated public request so public
+  // repositories keep working instead of failing with HTTP 401.
+  if (res.status === 401 && auth.hasToken) {
+    tokenRejected = true;
+    const fallback = buildHeaders(false);
+    res = await rawFetch(url, fallback.headers);
+  }
 
   const rateLimit = parseRateLimit(res.headers);
 
   if (res.ok) {
     const data = (await res.json()) as T;
-    return { data, rateLimit };
+    return { data, rateLimit, tokenRejected };
   }
 
   if (res.status === 404) {
@@ -149,8 +181,11 @@ async function githubFetchJson<T>(path: string): Promise<GitHubResponse<T>> {
       const resetNote = rateLimit.resetAt
         ? ` Resets at ${new Date(rateLimit.resetAt).toLocaleTimeString()}.`
         : "";
+      const tokenNote = tokenRejected
+        ? " Your configured GITHUB_TOKEN was rejected, so requests ran unauthenticated."
+        : " Add a valid GITHUB_TOKEN in .env to raise the limit to 5,000 requests/hour.";
       throw new GitHubApiError(
-        `GitHub API rate limit exceeded.${resetNote} Add a GITHUB_TOKEN in .env to increase the limit to 5,000 requests/hour.`,
+        `GitHub API rate limit exceeded.${resetNote}${tokenNote}`,
         "rate_limited",
         429,
         rateLimit,
@@ -167,7 +202,7 @@ async function githubFetchJson<T>(path: string): Promise<GitHubResponse<T>> {
 
   if (res.status === 401) {
     throw new GitHubApiError(
-      "GitHub rejected the configured GITHUB_TOKEN. Check that it is valid and has not expired.",
+      "GitHub rejected the request as unauthorized. Check that any configured GITHUB_TOKEN is valid.",
       "unauthorized",
       401,
       rateLimit,
@@ -203,7 +238,7 @@ export async function fetchRepoSummary(
   owner: string,
   repo: string,
 ): Promise<GitHubResponse<RepoSummary>> {
-  const { hasToken } = getHeaders();
+  const { hasToken } = buildHeaders(true);
   const res = await githubFetchJson<RawRepoResponse>(
     `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
   );
@@ -233,9 +268,11 @@ export async function fetchRepoSummary(
       updatedAt: res.data.updated_at,
       pushedAt: res.data.pushed_at,
       sizeKb: res.data.size,
-      hasToken,
+      hasToken: hasToken && !res.tokenRejected,
+      tokenRejected: res.tokenRejected,
     },
     rateLimit: res.rateLimit,
+    tokenRejected: res.tokenRejected,
   };
 }
 
@@ -271,6 +308,7 @@ export async function fetchRepoTree(
       truncated: Boolean(res.data.truncated),
     },
     rateLimit: res.rateLimit,
+    tokenRejected: res.tokenRejected,
   };
 }
 
@@ -298,6 +336,7 @@ export async function fetchRepoCommits(
   const pages = Math.ceil(Math.min(maxCommits, 300) / perPage);
   const commits: CommitSummary[] = [];
   let lastRateLimit: RateLimitInfo = { limit: null, remaining: null, resetAt: null };
+  let tokenRejected = false;
 
   for (let page = 1; page <= pages; page += 1) {
     const remaining = maxCommits - commits.length;
@@ -308,6 +347,7 @@ export async function fetchRepoCommits(
       `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?per_page=${batchSize}&page=${page}`,
     );
     lastRateLimit = res.rateLimit;
+    if (res.tokenRejected) tokenRejected = true;
 
     for (const item of res.data) {
       commits.push({
@@ -326,6 +366,7 @@ export async function fetchRepoCommits(
   return {
     data: commits,
     rateLimit: lastRateLimit,
+    tokenRejected,
   };
 }
 
@@ -373,5 +414,6 @@ export async function fetchFileContent(
       size: res.data.size,
     },
     rateLimit: res.rateLimit,
+    tokenRejected: res.tokenRejected,
   };
 }
