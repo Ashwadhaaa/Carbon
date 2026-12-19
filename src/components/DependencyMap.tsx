@@ -291,7 +291,8 @@ export default function DependencyMap({
             From entry point to leaf module
           </h3>
           <p className="mt-1 text-xs text-graphite">
-            Click any file box to trace its full chain (this &rarr; that).{" "}
+            Every wire on this sheet is real — click any file box to trace how it
+            goes from this &rarr; that.{" "}
             {scannedFiles > 0 && `${scannedFiles} files parsed`}
             {capped ? " (capped to protect GitHub API quota)" : ""}.
           </p>

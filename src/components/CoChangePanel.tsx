@@ -34,6 +34,23 @@ export default function CoChangePanel({
         <code className="font-mono">co-changes / min(changesA, changesB)</code>.
       </p>
 
+      {analysis.pairs.length > 0 && (
+        <p className="mt-3 border-l-2 border-vermilion bg-vellum/60 px-3 py-2 font-display text-sm italic text-ink">
+          <span className="mr-2 not-italic font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-vermilion">
+            Frequent flyers
+          </span>
+          Touch{" "}
+          <code className="not-italic font-mono text-xs text-ink">
+            {analysis.pairs[0].fileA}
+          </code>{" "}
+          and you&apos;ll probably end up editing{" "}
+          <code className="not-italic font-mono text-xs text-ink">
+            {analysis.pairs[0].fileB}
+          </code>{" "}
+          too ({analysis.pairs[0].coChanges} times together).
+        </p>
+      )}
+
       {partialDueToRateLimit && (
         <p className="mt-2 border-l-2 border-vermilion bg-vellum/60 px-3.5 py-2 text-xs text-ink">
           GitHub rate limit was reached mid-analysis, so scores are based on the{" "}

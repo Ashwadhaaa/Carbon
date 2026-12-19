@@ -165,3 +165,21 @@ Every step is logged honestly under the Build Transparency Protocol.
 - **Git commit:**
   - `feat: add Day one origin callout in TimeSlider preview`
   - Trailer: `AI-Assisted: yes (Antigravity / Gemini Helium)`
+
+---
+
+## Editorial Storytelling Captions Across All Sections
+
+- **Timestamp:** 2026-12-19T12:40:30+05:30
+- **What was built:** Extended the human storytelling callout voice across the entire app:
+  - `src/components/TimeSlider.tsx`: dynamic chapter captions for every point in history (`Day one`, `Early days`, `Big leap`, `Plot twist`, `Momentum`, `Dialed in`, `Present day`).
+  - `src/components/DependencyMap.tsx`: clearer `this → that` wiring caption.
+  - `src/components/CoChangePanel.tsx`: `Frequent flyers` callout spotlighting the top real co-change pair.
+  - `src/components/OnboardingGuide.tsx`: `Skip the guessing` editorial framing before guide generation.
+  - `src/components/FileTree.tsx`: concise *"Every file on the table"* caption.
+- **AI vs. Human:**
+  - Human requested expanding the storytelling caption style across the whole time slider and all other sections.
+  - AI (Antigravity / Gemini Helium) wrote and applied the conditional captions.
+- **Git commit:**
+  - `feat: add dynamic chapter captions and editorial callouts across all sections`
+  - Trailer: `AI-Assisted: yes (Antigravity / Gemini Helium)`

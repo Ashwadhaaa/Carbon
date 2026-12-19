@@ -213,6 +213,10 @@ export default function FileTree({
             {stats.totalFiles.toLocaleString()} files across{" "}
             {stats.totalDirs.toLocaleString()} folders
           </h3>
+          <p className="mt-1 text-xs text-graphite">
+            Every file on the table — click any row to inspect its size,
+            language, and jump straight to GitHub.
+          </p>
         </div>
         <div className="flex items-center gap-3 font-mono text-[11px] text-graphite tabular-nums">
           <span className="inline-flex items-center gap-1.5">

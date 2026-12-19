@@ -19,6 +19,63 @@ function formatCommitDate(iso: string): string {
   });
 }
 
+function getChapterCaption(
+  index: number,
+  total: number,
+  addedCount: number,
+  modifiedCount: number,
+  removedCount: number,
+  fileCount: number,
+): { tag: string; line: string } {
+  if (total <= 1) {
+    return {
+      tag: "Day one",
+      line: "This is where the billion-dollar idea started. Every great repo begins with commit one.",
+    };
+  }
+  const progress = index / (total - 1);
+  if (index === 0) {
+    return {
+      tag: "Day one",
+      line: "This is where the billion-dollar idea started.",
+    };
+  }
+  if (index === total - 1) {
+    return {
+      tag: "Present day",
+      line: `Where it stands now — ${fileCount.toLocaleString()} files standing on the shoulders of everything before it.`,
+    };
+  }
+  if (removedCount > 0 && removedCount >= addedCount) {
+    return {
+      tag: "Plot twist",
+      line: `Trimming the dead weight (${removedCount} removed). Real shipping means deleting code too.`,
+    };
+  }
+  if (addedCount >= 5) {
+    return {
+      tag: "Big leap",
+      line: `${addedCount} new files landed at once — the blueprint just got real.`,
+    };
+  }
+  if (progress < 0.35) {
+    return {
+      tag: "Early days",
+      line: "Still rough around the edges, laying the foundation one file at a time.",
+    };
+  }
+  if (progress < 0.7) {
+    return {
+      tag: "Momentum",
+      line: `${modifiedCount} ${modifiedCount === 1 ? "file" : "files"} sharpened in this step — the pieces are locking together.`,
+    };
+  }
+  return {
+    tag: "Dialed in",
+    line: "Polishing the shape before the next big push.",
+  };
+}
+
 export default function TimeSlider({
   timeline,
   value,
@@ -162,14 +219,24 @@ export default function TimeSlider({
 
         {/* Active commit detail */}
         <div className="mt-4 border-t border-ink/15 pt-4">
-          {safeIndex === 0 && (
-            <p className="mb-3 border-l-2 border-vermilion bg-vellum/60 px-3 py-2 font-display text-sm italic text-ink">
-              <span className="mr-2 not-italic font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-vermilion">
-                Day one
-              </span>
-              This is where the billion-dollar idea started.
-            </p>
-          )}
+          {(() => {
+            const chapter = getChapterCaption(
+              safeIndex,
+              snapshots.length,
+              current.addedInCommit.length,
+              current.modifiedInCommit.length,
+              current.removedInCommit.length,
+              current.fileCount,
+            );
+            return (
+              <p className="mb-3 border-l-2 border-vermilion bg-vellum/60 px-3 py-2 font-display text-sm italic text-ink">
+                <span className="mr-2 not-italic font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-vermilion">
+                  {chapter.tag}
+                </span>
+                {chapter.line}
+              </p>
+            );
+          })()}
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <a
               href={current.htmlUrl}
