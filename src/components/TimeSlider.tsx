@@ -162,6 +162,14 @@ export default function TimeSlider({
 
         {/* Active commit detail */}
         <div className="mt-4 border-t border-ink/15 pt-4">
+          {safeIndex === 0 && (
+            <p className="mb-3 border-l-2 border-vermilion bg-vellum/60 px-3 py-2 font-display text-sm italic text-ink">
+              <span className="mr-2 not-italic font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-vermilion">
+                Day one
+              </span>
+              This is where the billion-dollar idea started.
+            </p>
+          )}
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <a
               href={current.htmlUrl}
@@ -170,6 +178,11 @@ export default function TimeSlider({
               className="font-mono text-xs font-medium text-vermilion underline decoration-vermilion/40 underline-offset-4 hover:decoration-vermilion"
             >
               {current.shortSha}
+              {safeIndex === 0
+                ? " · origin"
+                : safeIndex === maxIndex && snapshots.length > 1
+                  ? " · latest"
+                  : ""}
             </a>
             <span className="font-mono text-[11px] text-graphite tabular-nums">
               {formatCommitDate(current.date)} &middot; {current.authorName}

@@ -152,3 +152,16 @@ Every step is logged honestly under the Build Transparency Protocol.
 - **Git commit:**
   - `perf: add server TTL cache, request dedup, parallel graph/history fetches, and sessionStorage cache`
   - Trailer: `AI-Assisted: yes (Antigravity / Gemini Helium)`
+
+---
+
+## Origin Commit Callout — Time Slider
+
+- **Timestamp:** 2026-12-19T12:38:40+05:30
+- **What was built:** Added a `Day one` origin banner (`"This is where the billion-dollar idea started."`) when viewing the earliest commit in `src/components/TimeSlider.tsx`, plus `· origin` / `· latest` SHA labels.
+- **AI vs. Human:**
+  - Human requested a memorable "starting of your billion dollar idea" line in the history preview.
+  - AI (Antigravity / Gemini Helium) added the conditional callout on commit index `0`.
+- **Git commit:**
+  - `feat: add Day one origin callout in TimeSlider preview`
+  - Trailer: `AI-Assisted: yes (Antigravity / Gemini Helium)`
