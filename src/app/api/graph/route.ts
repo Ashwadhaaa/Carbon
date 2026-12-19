@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
     let tokenRejected = summaryRes.tokenRejected || treeRes.tokenRejected;
     const sources: Record<string, string> = {};
 
-    await fetchWithConcurrency(selected, 6, async (entry) => {
+    await fetchWithConcurrency(selected, 10, async (entry) => {
       try {
         const contentRes = await fetchFileContent(
           summaryRes.data.owner,

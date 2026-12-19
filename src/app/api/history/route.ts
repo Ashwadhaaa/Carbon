@@ -25,6 +25,16 @@ interface RawCommitDetail {
   }>;
 }
 
+const commitDetailCache = new Map<
+  string,
+  {
+    commit: CommitWithFiles;
+    rateLimit: RateLimitInfo;
+    tokenRejected: boolean;
+    expiresAt: number;
+  }
+>();
+
 async function fetchCommitDetail(
   owner: string,
   repo: string,
@@ -34,6 +44,12 @@ async function fetchCommitDetail(
   rateLimit: RateLimitInfo;
   tokenRejected: boolean;
 } | null> {
+  const cacheKey = `${owner}/${repo}@${sha}`;
+  const cached = commitDetailCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached;
+  }
+
   const token = process.env.GITHUB_TOKEN?.trim();
   const useToken =
     token &&
@@ -83,7 +99,7 @@ async function fetchCommitDetail(
   if (!res.ok) return null;
 
   const data = (await res.json()) as RawCommitDetail;
-  return {
+  const entry = {
     commit: {
       sha: data.sha,
       message: data.commit.message.split("\n")[0] ?? "",
@@ -101,6 +117,15 @@ async function fetchCommitDetail(
     rateLimit,
     tokenRejected,
   };
+  if (commitDetailCache.size >= 400) {
+    const oldest = commitDetailCache.keys().next().value;
+    if (oldest) commitDetailCache.delete(oldest);
+  }
+  commitDetailCache.set(cacheKey, {
+    ...entry,
+    expiresAt: Date.now() + 10 * 60 * 1000,
+  });
+  return entry;
 }
 
 export async function GET(request: NextRequest) {
@@ -139,7 +164,7 @@ export async function GET(request: NextRequest) {
     let tokenRejected = summaryRes.tokenRejected || commitsRes.tokenRejected;
     let rateLimitHitDuringDetail = false;
 
-    const batchSize = 5;
+    const batchSize = 10;
     for (let i = 0; i < sampledItems.length; i += batchSize) {
       const slice = sampledItems.slice(i, i + batchSize);
       try {

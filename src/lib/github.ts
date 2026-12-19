@@ -73,6 +73,27 @@ export interface GitHubResponse<T> {
 }
 
 const GITHUB_API_BASE = "https://api.github.com";
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 300;
+
+interface CacheEntry {
+  value: GitHubResponse<unknown>;
+  expiresAt: number;
+}
+
+const responseCache = new Map<string, CacheEntry>();
+const inFlightRequests = new Map<string, Promise<GitHubResponse<unknown>>>();
+
+function setCachedResponse(key: string, value: GitHubResponse<unknown>): void {
+  if (responseCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = responseCache.keys().next().value;
+    if (oldestKey) responseCache.delete(oldestKey);
+  }
+  responseCache.set(key, {
+    value,
+    expiresAt: Date.now() + CACHE_TTL_MS,
+  });
+}
 
 function parseRateLimit(headers: Headers): RateLimitInfo {
   const limitRaw = headers.get("x-ratelimit-limit");
@@ -141,80 +162,101 @@ async function rawFetch(url: string, headers: HeadersInit): Promise<Response> {
 }
 
 async function githubFetchJson<T>(path: string): Promise<GitHubResponse<T>> {
-  const url = `${GITHUB_API_BASE}${path}`;
-  const auth = buildHeaders(true);
-  let res = await rawFetch(url, auth.headers);
-  let tokenRejected = false;
-
-  // If a stale/expired/invalid GITHUB_TOKEN is present in the environment,
-  // automatically fall back to an unauthenticated public request so public
-  // repositories keep working instead of failing with HTTP 401.
-  if (res.status === 401 && auth.hasToken) {
-    tokenRejected = true;
-    const fallback = buildHeaders(false);
-    res = await rawFetch(url, fallback.headers);
+  const cached = responseCache.get(path);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value as GitHubResponse<T>;
   }
 
-  const rateLimit = parseRateLimit(res.headers);
-
-  if (res.ok) {
-    const data = (await res.json()) as T;
-    return { data, rateLimit, tokenRejected };
+  const pending = inFlightRequests.get(path);
+  if (pending) {
+    return pending as Promise<GitHubResponse<T>>;
   }
 
-  if (res.status === 404) {
-    throw new GitHubApiError(
-      "Repository not found or it is private. Only public GitHub repositories are supported.",
-      "private_or_not_found",
-      404,
-      rateLimit,
-    );
-  }
+  const promise = (async (): Promise<GitHubResponse<T>> => {
+    const url = `${GITHUB_API_BASE}${path}`;
+    const auth = buildHeaders(true);
+    let res = await rawFetch(url, auth.headers);
+    let tokenRejected = false;
 
-  if (res.status === 403 || res.status === 429) {
-    const isRateLimited =
-      res.status === 429 ||
-      rateLimit.remaining === 0 ||
-      res.headers.get("retry-after") !== null;
+    // If a stale/expired/invalid GITHUB_TOKEN is present in the environment,
+    // automatically fall back to an unauthenticated public request so public
+    // repositories keep working instead of failing with HTTP 401.
+    if (res.status === 401 && auth.hasToken) {
+      tokenRejected = true;
+      const fallback = buildHeaders(false);
+      res = await rawFetch(url, fallback.headers);
+    }
 
-    if (isRateLimited) {
-      const resetNote = rateLimit.resetAt
-        ? ` Resets at ${new Date(rateLimit.resetAt).toLocaleTimeString()}.`
-        : "";
-      const tokenNote = tokenRejected
-        ? " Your configured GITHUB_TOKEN was rejected, so requests ran unauthenticated."
-        : " Add a valid GITHUB_TOKEN in .env to raise the limit to 5,000 requests/hour.";
+    const rateLimit = parseRateLimit(res.headers);
+
+    if (res.ok) {
+      const data = (await res.json()) as T;
+      const result: GitHubResponse<T> = { data, rateLimit, tokenRejected };
+      setCachedResponse(path, result);
+      return result;
+    }
+
+    if (res.status === 404) {
       throw new GitHubApiError(
-        `GitHub API rate limit exceeded.${resetNote}${tokenNote}`,
-        "rate_limited",
-        429,
+        "Repository not found or it is private. Only public GitHub repositories are supported.",
+        "private_or_not_found",
+        404,
+        rateLimit,
+      );
+    }
+
+    if (res.status === 403 || res.status === 429) {
+      const isRateLimited =
+        res.status === 429 ||
+        rateLimit.remaining === 0 ||
+        res.headers.get("retry-after") !== null;
+
+      if (isRateLimited) {
+        const resetNote = rateLimit.resetAt
+          ? ` Resets at ${new Date(rateLimit.resetAt).toLocaleTimeString()}.`
+          : "";
+        const tokenNote = tokenRejected
+          ? " Your configured GITHUB_TOKEN was rejected, so requests ran unauthenticated."
+          : " Add a valid GITHUB_TOKEN in .env to raise the limit to 5,000 requests/hour.";
+        throw new GitHubApiError(
+          `GitHub API rate limit exceeded.${resetNote}${tokenNote}`,
+          "rate_limited",
+          429,
+          rateLimit,
+        );
+      }
+
+      throw new GitHubApiError(
+        "Access to this repository was forbidden by GitHub. It may be private or restricted.",
+        "private_or_not_found",
+        403,
+        rateLimit,
+      );
+    }
+
+    if (res.status === 401) {
+      throw new GitHubApiError(
+        "GitHub rejected the request as unauthorized. Check that any configured GITHUB_TOKEN is valid.",
+        "unauthorized",
+        401,
         rateLimit,
       );
     }
 
     throw new GitHubApiError(
-      "Access to this repository was forbidden by GitHub. It may be private or restricted.",
-      "private_or_not_found",
-      403,
+      `GitHub API returned an unexpected error (HTTP ${res.status}).`,
+      "api_error",
+      res.status,
       rateLimit,
     );
-  }
+  })();
 
-  if (res.status === 401) {
-    throw new GitHubApiError(
-      "GitHub rejected the request as unauthorized. Check that any configured GITHUB_TOKEN is valid.",
-      "unauthorized",
-      401,
-      rateLimit,
-    );
+  inFlightRequests.set(path, promise as Promise<GitHubResponse<unknown>>);
+  try {
+    return await promise;
+  } finally {
+    inFlightRequests.delete(path);
   }
-
-  throw new GitHubApiError(
-    `GitHub API returned an unexpected error (HTTP ${res.status}).`,
-    "api_error",
-    res.status,
-    rateLimit,
-  );
 }
 
 interface RawRepoResponse {

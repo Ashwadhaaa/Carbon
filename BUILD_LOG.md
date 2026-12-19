@@ -135,3 +135,20 @@ Every step is logged honestly under the Build Transparency Protocol.
 - **Git commit:**
   - `feat: refresh palette to crisp ivory, blueprint ultramarine, and signal vermilion`
   - Trailer: `AI-Assisted: yes (Antigravity / Gemini Helium)`
+
+---
+
+## Performance Pass — Parallel Fetching & Caching
+
+- **Timestamp:** 2026-12-19T12:37:00+05:30
+- **What was built:**
+  - `src/lib/github.ts`: added 5-minute in-memory TTL cache (up to 300 entries) plus in-flight request deduplication so `/api/tree`, `/api/graph`, and `/api/history` share GitHub API responses instead of making duplicate requests.
+  - `src/app/api/graph/route.ts`: raised file-fetch concurrency from 6 to 10.
+  - `src/app/api/history/route.ts`: added 10-minute commit-detail cache (up to 400 entries) and raised batch size from 5 to 10.
+  - `src/app/page.tsx`: runs `/api/graph` and `/api/history` in parallel via `Promise.all` right after `/api/tree` resolves, updating each section as soon as it arrives, and persists results in `sessionStorage` so tab refreshes are instant.
+- **AI vs. Human:**
+  - Human requested making the app significantly faster.
+  - AI (Antigravity / Gemini Helium) implemented the server/client caching, deduplication, and parallel fetching changes.
+- **Git commit:**
+  - `perf: add server TTL cache, request dedup, parallel graph/history fetches, and sessionStorage cache`
+  - Trailer: `AI-Assisted: yes (Antigravity / Gemini Helium)`

@@ -31,6 +31,33 @@ interface CachedAnalysis {
 }
 
 const memoryCache = new Map<string, CachedAnalysis>();
+const SESSION_CACHE_PREFIX = "carbon-cache-v1:";
+
+function readCachedAnalysis(key: string): CachedAnalysis | null {
+  const inMem = memoryCache.get(key);
+  if (inMem) return inMem;
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_CACHE_PREFIX + key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedAnalysis;
+    memoryCache.set(key, parsed);
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedAnalysis(key: string, value: CachedAnalysis): void {
+  memoryCache.set(key, value);
+  try {
+    window.sessionStorage.setItem(
+      SESSION_CACHE_PREFIX + key,
+      JSON.stringify(value),
+    );
+  } catch {
+    // Ignore sessionStorage quota or private-mode errors.
+  }
+}
 
 function formatDate(iso: string): string {
   const parsed = new Date(iso);
@@ -126,7 +153,7 @@ export default function HomePage() {
     setTokenRejected(false);
 
     const cacheKey = trimmed.toLowerCase().replace(/\/+$/, "").replace(/\.git$/, "");
-    const cached = memoryCache.get(cacheKey);
+    const cached = readCachedAnalysis(cacheKey);
     if (cached) {
       setRepo(cached.repo);
       setBranch(cached.branch);
@@ -185,55 +212,67 @@ export default function HomePage() {
       setStats(treeData.stats);
       setTruncated(Boolean(treeData.truncated));
 
-      // 2. Import graph (JS/TS + Python)
+      // 2 & 3. Run import graph + commit history IN PARALLEL for ~2x faster loading.
       let loadedGraph: ImportGraphResult | null = null;
-      if (treeData.stats.supportedGraphCount > 0) {
-        setLoadingStage("Parsing JS/TS and Python import links…");
-        const graphRes = await fetch(
-          `/api/graph?url=${encodeURIComponent(trimmed)}&branch=${encodeURIComponent(resolvedBranch)}&maxFiles=24`,
-        );
-        const graphData = (await graphRes.json()) as {
-          graph?: ImportGraphResult;
-          rateLimit?: RateLimitInfo;
-          tokenRejected?: boolean;
-        };
-        if (graphData.rateLimit) setRateLimit(graphData.rateLimit);
-        if (graphData.tokenRejected) setTokenRejected(true);
-        if (graphRes.ok && graphData.graph) {
-          loadedGraph = graphData.graph;
-          setGraph(graphData.graph);
-        }
-      }
-
-      // 3. History + co-change analysis
       let loadedCoChange: CoChangeAnalysis | null = null;
       let loadedTimeline: HistoryTimeline | null = null;
       let loadedPartial = false;
 
-      setLoadingStage("Analyzing commit history and co-change pairs…");
-      const histRes = await fetch(
-        `/api/history?url=${encodeURIComponent(trimmed)}&sample=20`,
-      );
-      const histData = (await histRes.json()) as {
-        coChange?: CoChangeAnalysis;
-        timeline?: HistoryTimeline;
-        rateLimit?: RateLimitInfo;
-        tokenRejected?: boolean;
-        partialDueToRateLimit?: boolean;
-      };
-      if (histData.rateLimit) setRateLimit(histData.rateLimit);
-      if (histData.tokenRejected) setTokenRejected(true);
-      if (histRes.ok && histData.coChange && histData.timeline) {
-        loadedCoChange = histData.coChange;
-        loadedTimeline = histData.timeline;
-        loadedPartial = Boolean(histData.partialDueToRateLimit);
-        setCoChange(histData.coChange);
-        setTimeline(histData.timeline);
-        setPartialHistory(loadedPartial);
-        setSliderIndex(Math.max(0, histData.timeline.snapshots.length - 1));
-      }
+      setLoadingStage("Mapping imports and commit history in parallel…");
 
-      memoryCache.set(cacheKey, {
+      const graphPromise =
+        treeData.stats.supportedGraphCount > 0
+          ? fetch(
+              `/api/graph?url=${encodeURIComponent(trimmed)}&branch=${encodeURIComponent(resolvedBranch)}&maxFiles=24`,
+            )
+              .then(async (res) => {
+                const data = (await res.json()) as {
+                  graph?: ImportGraphResult;
+                  rateLimit?: RateLimitInfo;
+                  tokenRejected?: boolean;
+                };
+                if (data.rateLimit) setRateLimit(data.rateLimit);
+                if (data.tokenRejected) setTokenRejected(true);
+                if (res.ok && data.graph) {
+                  loadedGraph = data.graph;
+                  setGraph(data.graph);
+                }
+              })
+              .catch(() => {
+                // Non-fatal: tree and history still render.
+              })
+          : Promise.resolve();
+
+      const historyPromise = fetch(
+        `/api/history?url=${encodeURIComponent(trimmed)}&sample=20`,
+      )
+        .then(async (res) => {
+          const data = (await res.json()) as {
+            coChange?: CoChangeAnalysis;
+            timeline?: HistoryTimeline;
+            rateLimit?: RateLimitInfo;
+            tokenRejected?: boolean;
+            partialDueToRateLimit?: boolean;
+          };
+          if (data.rateLimit) setRateLimit(data.rateLimit);
+          if (data.tokenRejected) setTokenRejected(true);
+          if (res.ok && data.coChange && data.timeline) {
+            loadedCoChange = data.coChange;
+            loadedTimeline = data.timeline;
+            loadedPartial = Boolean(data.partialDueToRateLimit);
+            setCoChange(data.coChange);
+            setTimeline(data.timeline);
+            setPartialHistory(loadedPartial);
+            setSliderIndex(Math.max(0, data.timeline.snapshots.length - 1));
+          }
+        })
+        .catch(() => {
+          // Non-fatal: tree and graph still render.
+        });
+
+      await Promise.all([graphPromise, historyPromise]);
+
+      writeCachedAnalysis(cacheKey, {
         repo: treeData.repo,
         branch: resolvedBranch,
         tree: treeData.tree,
