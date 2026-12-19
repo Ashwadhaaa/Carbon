@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-paper: #F4EFE6;
+  --color-ink: #1C1917;
+  --color-graphite: #6B6257;
+  --color-vellum: #E7DFD1;
+  --color-vermilion: #B5382A;
+
+  --font-display: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --paper: #F4EFE6;
+  --ink: #1C1917;
+  --graphite: #6B6257;
+  --vellum: #E7DFD1;
+  --vermilion: #B5382A;
+}
+
+html,
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Subtle drafting-grid paper texture — extremely restrained */
+.paper-grid {
+  background-image:
+    linear-gradient(to right, rgba(28, 25, 23, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(28, 25, 23, 0.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+::selection {
+  background-color: var(--vermilion);
+  color: var(--paper);
+}
+
+:focus-visible {
+  outline: 2px solid var(--vermilion);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* One orchestrated page-load reveal; respects prefers-reduced-motion */
+@keyframes sheet-settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal-1,
+.reveal-2,
+.reveal-3 {
+  animation: sheet-settle 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reveal-2 {
+  animation-delay: 80ms;
+}
+
+.reveal-3 {
+  animation-delay: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-1,
+  .reveal-2,
+  .reveal-3 {
+    animation: none;
+  }
+}
