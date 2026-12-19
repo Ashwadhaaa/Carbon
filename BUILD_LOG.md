@@ -77,3 +77,42 @@ Every step is logged honestly under the Build Transparency Protocol.
     - `GET /` → `200`
     - `GET /api/tree?url=https://gitlab.com/a/b` → `400` (`invalid_url`)
     - `GET /api/tree?url=https://github.com/Ashwadhaaa/Carbon` → `200 OK` (`fullName: "Ashwadhaaa/Carbon"`, `language: "TypeScript"`).
+
+---
+
+## Steps 3–10 — Complete Carbon application (batched per explicit user request)
+
+- **Timestamp:** 2026-12-19T12:08:50+05:30
+- **Note:** The user explicitly asked to continue through all remaining steps (3–10) and verify end-to-end against localhost and GitHub.
+- **What was built:**
+  - **Step 3 — Import graph parser:** `src/lib/import-parser.ts` (JS/TS + Python regex parser, `@/` alias and relative resolution, `selectParseableFiles` rate-limit cap, `traceFlowChain` transitive upstream/downstream helper) and `src/app/api/graph/route.ts`.
+  - **Step 4 — React Flow transit map UI:** installed `@xyflow/react`; built `src/components/DependencyMap.tsx` with left-to-right topological layout, directional carbon-ink import arrows, dashed vermilion co-change edges annotated with coupling ratio, click-to-highlight flow chains (`this -> this -> this -> that`), and `Both` / `Imports` / `Co-change` filters.
+  - **Step 5 — Co-change analysis:** `src/lib/co-change.ts` (`coupling = coChanges / min(changesA, changesB)`, excludes bulk commits >40 files, top 15 pairs, correlation disclaimer) and `src/components/CoChangePanel.tsx`.
+  - **Step 6 — Time slider:** `src/lib/history.ts` (`sampleEvenly`, chronological `buildHistoryTimeline`), `src/app/api/history/route.ts`, and `src/components/TimeSlider.tsx` (Play/Pause, Prev/Next, scrubber, commit chain strip, added/modified/visible counts, sampled badge).
+  - **Step 7 — Onboarding guide with citations:** `src/lib/onboarding.ts`, `src/app/api/guide/route.ts` (Gemini generateContent API when `LLM_API_KEY` is configured; deterministic grounded fallback otherwise; citations filtered strictly against fetched file paths), and `src/components/OnboardingGuide.tsx`.
+  - **Step 8 — Demo mode and caching:** `src/lib/demo-repos.ts` (2 offline cached repos: `demo-atlas/field-notes` TS/Next.js and `demo-atlas/pocket-ledger` Python CLI) plus in-memory session cache per normalized repo URL in `src/app/page.tsx`.
+  - **Step 9 — `/how-it-was-built` and self-analysis:** `src/app/how-it-was-built/page.tsx` (reads `BUILD_LOG.md` and `git log` from disk, self-reported AI disclosure, key prompts, known limitations) and **Analyze this app** button wired to `NEXT_PUBLIC_SELF_REPO` (defaults to `https://github.com/Ashwadhaaa/Carbon`).
+  - **Step 10 — Polish, README, tests:** `README.md` and `tests/core.test.ts` (6 Node unit tests covering URL validation, file tree, import parser & flow chains, co-change coupling, time slider sampling/timeline, and grounded guide citations).
+- **AI vs. Human:**
+  - AI (Antigravity / Gemini Helium) generated all code, tests, and documentation for Steps 3–10.
+  - Human directed the chain-based mental model (`this -> this -> this -> that`), pushed Step 1, requested completing Steps 3–10, and requested live verification against localhost and GitHub.
+  - No manual human code edits recorded.
+- **Problems hit & how fixed:**
+  1. Node's `--experimental-strip-types` test runner failed on Next.js `@/` alias imports and `tsc` flagged `.ts` import extensions; enabled `allowImportingTsExtensions: true` in `tsconfig.json`, added `"type": "module"` in `package.json`, and switched pure `src/lib/*.ts` cross-imports to relative `.ts` paths. Both `npm run typecheck`, `npm test`, and `npm run build` then passed cleanly.
+  2. `next build` required network access for Google Fonts (`Newsreader`, `IBM Plex Sans`, `IBM Plex Mono`); ran outside the sandbox and passed cleanly.
+- **Git commit:**
+  - `feat: complete import graph, transit map, co-change, time slider, guide, demos, transparency page, and tests`
+  - Trailer: `AI-Assisted: yes (Antigravity / Gemini Helium)`
+- **Verification run:**
+  - `npm run typecheck` → exit code 0, zero errors.
+  - `npm test` → 6/6 tests passed in 325 ms.
+  - `npm run build` → exit code 0 (all 9 routes compiled cleanly).
+  - Live end-to-end check against `node next start -p 3015` + GitHub `Ashwadhaaa/Carbon`:
+    - `GET /` → `HTTP 200`
+    - `GET /how-it-was-built` → `HTTP 200` (`hasLog=true`)
+    - `GET /icon.svg` → `HTTP 200`
+    - `GET /missing` → `HTTP 404`
+    - `GET /api/tree (Carbon)` → `HTTP 200` (`files=18`, `branch=main`)
+    - `GET /api/graph (Carbon)` → `HTTP 200` (`nodes=9`, `edges=4`)
+    - `GET /api/history (Carbon)` → `HTTP 200` (`commits=1`, `pairs=15`, `snapshots=1`)
+    - `POST /api/guide` → `HTTP 200` (`mode=local-grounded`, `sections=5`)

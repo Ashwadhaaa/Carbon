@@ -1,4 +1,4 @@
-import type { TreeEntry } from "@/lib/github";
+import type { TreeEntry } from "./github.ts";
 
 export type SupportedGraphLanguage = "js-ts" | "python" | null;
 
