@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { HistoryTimeline } from "@/lib/history";
+import StoryBubble from "@/components/StoryBubble";
 
 interface TimeSliderProps {
   timeline: HistoryTimeline;
@@ -229,12 +230,13 @@ export default function TimeSlider({
               current.fileCount,
             );
             return (
-              <p className="mb-3 border-l-2 border-vermilion bg-vellum/60 px-3 py-2 font-display text-sm italic text-ink">
-                <span className="mr-2 not-italic font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-vermilion">
-                  {chapter.tag}
-                </span>
+              <StoryBubble
+                key={`${safeIndex}-${chapter.tag}`}
+                tag={chapter.tag}
+                className="mb-3"
+              >
                 {chapter.line}
-              </p>
+              </StoryBubble>
             );
           })()}
           <div className="flex flex-wrap items-baseline justify-between gap-2">

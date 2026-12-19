@@ -1,6 +1,7 @@
 "use client";
 
 import type { OnboardingGuideData } from "@/lib/onboarding";
+import StoryBubble from "@/components/StoryBubble";
 
 interface OnboardingGuideProps {
   guide: OnboardingGuideData | null;
@@ -42,17 +43,14 @@ export default function OnboardingGuide({
       </div>
 
       {!guide && !loading && (
-        <p className="mt-4 border-l-2 border-vermilion bg-vellum/50 px-3.5 py-2.5 font-display text-sm italic text-ink">
-          <span className="mr-2 not-italic font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-vermilion">
-            Skip the guessing
-          </span>
+        <StoryBubble tag="Skip the guessing" className="mt-4">
           Generates a 5-part field guide strictly from fetched files, imports,
           and history — every claim cites a real path, or says{" "}
           <code className="not-italic font-mono text-xs text-ink">
             &ldquo;not determined&rdquo;
           </code>
           .
-        </p>
+        </StoryBubble>
       )}
 
       {loading && (

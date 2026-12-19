@@ -1,6 +1,7 @@
 "use client";
 
 import type { CoChangeAnalysis } from "@/lib/co-change";
+import StoryBubble from "@/components/StoryBubble";
 
 interface CoChangePanelProps {
   analysis: CoChangeAnalysis;
@@ -35,10 +36,11 @@ export default function CoChangePanel({
       </p>
 
       {analysis.pairs.length > 0 && (
-        <p className="mt-3 border-l-2 border-vermilion bg-vellum/60 px-3 py-2 font-display text-sm italic text-ink">
-          <span className="mr-2 not-italic font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-vermilion">
-            Frequent flyers
-          </span>
+        <StoryBubble
+          key={`${analysis.pairs[0].fileA}-${analysis.pairs[0].fileB}`}
+          tag="Frequent flyers"
+          className="mt-3"
+        >
           Touch{" "}
           <code className="not-italic font-mono text-xs text-ink">
             {analysis.pairs[0].fileA}
@@ -48,7 +50,7 @@ export default function CoChangePanel({
             {analysis.pairs[0].fileB}
           </code>{" "}
           too ({analysis.pairs[0].coChanges} times together).
-        </p>
+        </StoryBubble>
       )}
 
       {partialDueToRateLimit && (

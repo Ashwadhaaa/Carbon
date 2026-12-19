@@ -183,3 +183,18 @@ Every step is logged honestly under the Build Transparency Protocol.
 - **Git commit:**
   - `feat: add dynamic chapter captions and editorial callouts across all sections`
   - Trailer: `AI-Assisted: yes (Antigravity / Gemini Helium)`
+
+---
+
+## Animated Story Bubbles
+
+- **Timestamp:** 2026-12-19T12:43:30+05:30
+- **What was built:**
+  - `src/components/StoryBubble.tsx`: reusable blueprint speech/callout bubble with vermilion marker dot, pill badge, crisp speech tail, and pop-in entrance animation (`@keyframes bubble-pop` in `src/app/globals.css`, respecting `prefers-reduced-motion`).
+  - Wired into `TimeSlider.tsx` (re-animates on every commit scrubbed), `CoChangePanel.tsx` (`Frequent flyers`), and `OnboardingGuide.tsx` (`Skip the guessing`).
+- **AI vs. Human:**
+  - Human requested displaying the storytelling texts in animated bubbles.
+  - AI (Antigravity / Gemini Helium) built `StoryBubble.tsx` and updated the CSS keyframes and panels.
+- **Git commit:**
+  - `feat: render storytelling callouts inside animated StoryBubble speech bubbles`
+  - Trailer: `AI-Assisted: yes (Antigravity / Gemini Helium)`

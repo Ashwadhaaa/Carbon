@@ -77,10 +77,31 @@ body {
   animation-delay: 160ms;
 }
 
+@keyframes bubble-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.story-bubble {
+  animation: bubble-pop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: left center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal-1,
   .reveal-2,
-  .reveal-3 {
+  .reveal-3,
+  .story-bubble {
     animation: none;
   }
 }
